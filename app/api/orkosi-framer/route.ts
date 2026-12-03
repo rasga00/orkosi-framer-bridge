@@ -148,24 +148,39 @@ export async function POST(request: Request) {
       fieldData[coverField.id] = { type: "image", value: cover.url, alt: cover.alt || title }
     }
 
-    const existingItems = await collection.getItems()
-    const existing = existingItems.find((item: { slug?: string }) => item.slug === slug)
 
-    await collection.addItems([{
-      ...(existing ? { id: existing.id } : {}),
-      slug,
-      draft: false,
-      fieldData
-    }])
 
-    return Response.json({
-      ok: true,
-      result: existing ? "updated" : "published",
-      slug
-    })
+const existingItems = await collection.getItems()
+const existing = existingItems.find(
+  (item: { slug?: string }) => item.slug === slug
+)
+
+if (existing) {
+  await collection.addItems([{
+    id: existing.id,
+    slug,
+    draft: false,
+    fieldData
+  }])
+} else {
+  await collection.addItems([{
+    slug,
+    draft: false,
+    fieldData
+  }])
+}
+
+return Response.json({
+  ok: true,
+  result: existing ? "updated" : "published",
+  slug
+})
   } catch (error) {
     console.error("Orkosi → Framer publish failed:", error)
-    return Response.json({ ok: false, error: "Framer could not save this article." }, { status: 500 })
+    return Response.json(
+      { ok: false, error: "Framer could not save this article." },
+      { status: 500 }
+    )
   } finally {
     await framer?.disconnect()
   }
